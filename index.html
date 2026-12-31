@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Retriever: a Mars sample arm with no driver</title>
+<meta name="description" content="Retriever is a 3D-printed robot arm that finds a sample tube, picks it up and puts it away by itself. Built by Kareem and Luke at Baton Rouge Magnet High School for NASA HUNCH 2026-27.">
+<meta name="theme-color" content="#d3b792">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Retriever: a Mars sample arm with no driver">
+<meta property="og:description" content="A 3D-printed robot arm that finds a sample tube, picks it up and puts it away by itself. See all 10 trials.">
+<meta property="og:image" content="https://ke1008752.github.io/retriever/assets/hero-ending.jpg">
+<meta property="og:url" content="https://ke1008752.github.io/retriever/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%232a45d0'/%3E%3Crect x='13' y='6' width='6' height='20' rx='2' fill='%2362c06b' transform='rotate(35 16 16)'/%3E%3C/svg%3E">
+<link rel="preload" href="assets/fonts/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Archivo";src:url(assets/fonts/archivo.woff2) format("woff2");font-weight:600 700;font-stretch:125%;font-display:swap}
+@font-face{font-family:"Hanken Grotesk";src:url(assets/fonts/hanken-grotesk.woff2) format("woff2");font-weight:400 600;font-display:swap}
+@font-face{font-family:"Martian Mono";src:url(assets/fonts/martian-mono.woff2) format("woff2");font-weight:400;font-stretch:87.5%;font-display:swap}
+
+:root{
+  --canvas:#2b1a14; --dusk:#141d30;
+  --panel:rgba(244,220,190,.065); --line:rgba(244,220,190,.2); --edge:rgba(244,220,190,.5);
+  --accent:#93a8ff; --cobalt:#2a45d0; --cobalt-hover:#3a57ea; --tube:#6cc975;
+  --text:#f4e6d3; --text-2:#d3bda6;
+  --ink:#2a140c; --ink-2:#472a1c; --sky:#d3b792;
+  --ease:cubic-bezier(.22,.7,.2,1); --ease-io:cubic-bezier(.6,.05,.25,1);
+  --display:"Archivo","Arial Black",sans-serif; --body:"Hanken Grotesk",system-ui,sans-serif; --mono:"Martian Mono",ui-monospace,monospace;
+  --pad:clamp(20px,6vw,104px);
+}
+*{box-sizing:border-box;margin:0}
+html{overflow-x:hidden;overflow-x:clip;scroll-behavior:smooth;scroll-padding-top:84px;-webkit-text-size-adjust:100%}
+body{overflow-x:hidden;overflow-x:clip;background:var(--canvas);color:var(--text);font:400 1.0625rem/1.6 var(--body);-webkit-font-smoothing:antialiased}
+img,svg,video{display:block;max-width:100%}
+img{height:auto}
+a{color:inherit}
+h1,h2,h3{font-family:var(--display);font-stretch:125%;font-weight:700;line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
+h2{font-size:clamp(2rem,4.3vw,3.9rem)}
+h3{font-size:1.18rem;font-weight:600;letter-spacing:-.01em;line-height:1.25}
+p{text-wrap:pretty}
+.mono{font:400 .74rem/1.6 var(--mono);font-stretch:87.5%}
+.lede{font-size:clamp(1.1rem,1.4vw,1.3rem);line-height:1.55;color:var(--text-2);max-width:48ch}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus-visible{outline:3px solid var(--accent);outline-offset:4px;border-radius:4px}
+.skip{position:fixed;left:16px;top:-80px;z-index:60;background:var(--ink);color:var(--text);padding:12px 18px;border-radius:8px;transition:top .25s var(--ease)}
+.skip:focus{top:16px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.6em;min-height:52px;padding:0 26px;border:0;border-radius:12px;background:var(--cobalt);color:#f6f1ff;font:600 1.02rem/1 var(--body);text-decoration:none;cursor:pointer;transition:background .3s var(--ease),transform .3s var(--ease)}
+.btn:hover{background:var(--cobalt-hover);transform:translateY(-2px)}
+.btn.ghost{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1.5px var(--edge)}
+.btn.ghost:hover{background:var(--panel)}
+
+/* one Martian evening behind the whole page */
+.evening{position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(110% 80% at 20% 0%,#4a2c1f 0%,#33201a 45%,var(--canvas) 100%)}
+.evening .blue{position:absolute;inset:0;opacity:0;background:radial-gradient(60% 46% at 72% 88%,#324c75 0%,#263a5e 34%,rgba(24,35,58,0) 74%),linear-gradient(#18203a,var(--dusk))}
+.evening .dust{position:absolute;inset:-20%;opacity:.35;background-image:radial-gradient(circle,rgba(244,214,176,.55) 0 1px,transparent 1.6px),radial-gradient(circle,rgba(244,214,176,.35) 0 1px,transparent 1.5px);background-size:190px 170px,130px 210px;background-position:0 0,60px 90px;animation:drift 90s linear infinite}
+@keyframes drift{to{transform:translate3d(190px,-34px,0)}}
+
+/* nav */
+.nav{position:fixed;inset:0 0 auto;z-index:40;display:flex;align-items:center;gap:30px;padding:16px var(--pad);color:var(--ink);transition:color .5s var(--ease)}
+.nav::before{content:"";position:absolute;inset:0;z-index:-1;background:rgba(22,17,21,.92);opacity:0;transition:opacity .5s var(--ease)}
+.past .nav{color:var(--text)} .past .nav::before{opacity:1}
+.brand{display:flex;align-items:center;gap:11px;font:700 1.12rem/1 var(--display);font-stretch:125%;text-decoration:none;margin-right:14px}
+.brand svg{width:28px;height:28px;flex:none}
+.nav a.l{font-weight:600;font-size:.97rem;text-decoration:none;padding:10px 0;background:linear-gradient(currentColor,currentColor) 0 calc(100% - 6px)/0 2px no-repeat;transition:background-size .35s var(--ease)}
+.nav a.l:hover{background-size:100% 2px}
+.nav .btn{margin-left:auto}
+
+/* hero */
+#hero{position:relative;height:500vh;background:var(--sky)}
+.stage{position:sticky;top:0;height:100vh;overflow:hidden;color:var(--ink)}
+.poster,.stage video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:70% 50%;background:center/cover no-repeat;background-position:70% 50%}
+.stage video{opacity:0;transform:translateZ(0);transition:opacity .7s var(--ease)}
+.video-ready video{opacity:1}
+.stage .veil{position:absolute;inset:0;background:radial-gradient(70% 92% at 14% 44%,rgba(236,212,174,.74) 0%,rgba(230,200,158,.5) 45%,rgba(230,200,158,0) 78%)}
+.stage .fade{position:absolute;inset:auto 0 0;height:20vh;background:linear-gradient(rgba(43,26,20,0),#3b241b)}
+.band{position:absolute;left:var(--pad);top:50%;width:min(50vw,820px);transform:translateY(-54%);opacity:0;visibility:hidden}
+.band .hl{font:700 clamp(2.6rem,6vw,6.2rem)/1 var(--display);font-stretch:125%;letter-spacing:-.035em;text-wrap:balance}
+.band .sub{margin-top:26px;font-size:clamp(1.12rem,1.55vw,1.48rem);line-height:1.45;font-weight:500;max-width:34ch;color:var(--ink);opacity:var(--ks,1)}
+.band .row{margin-top:30px;opacity:var(--kb,1)}
+.w{display:inline-block;white-space:pre;--kc:clamp(0,(var(--k,0) - var(--th,0))*2.6,1);opacity:var(--kc)}
+.e-settle .w{transform:translate(calc((1 - var(--kc))*var(--jx)),calc((1 - var(--kc))*var(--jy)))}
+.e-drift .w{transform:translateY(calc((1 - var(--kc))*-46px))}
+.e-align .w{transform:translateX(calc((1 - var(--kc))*var(--jx)*3)) rotate(calc((1 - var(--kc))*var(--jr)))}
+.e-rise .w{transform:translateY(calc((1 - var(--kc))*34px))}
+.concept{position:absolute;right:var(--pad);bottom:24px;max-width:38ch;padding:9px 14px;border-radius:9px;background:rgba(42,20,12,.82);color:#f7e8d4;font:400 .78rem/1.55 var(--mono);font-stretch:87.5%}
+.cue{position:absolute;left:var(--pad);bottom:28px;display:flex;align-items:center;gap:12px;color:#f7e8d4;font-weight:600;font-size:.95rem;transition:opacity .5s var(--ease)}
+.cue.off{opacity:0}
+.cue svg{width:34px;height:34px}
+.ring circle{transition:stroke-dashoffset .2s linear}
+.static{display:none}
+
+/* sections */
+section.s{position:relative;padding:clamp(88px,12vw,176px) var(--pad)}
+.wrap{max-width:1360px;margin:0 auto}
+[data-in]{opacity:0;transform:translateY(26px);transition:opacity .9s var(--ease),transform .9s var(--ease);transition-delay:calc(var(--i,0)*90ms)}
+.in[data-in],.in [data-in]{opacity:1;transform:none}
+
+/* why */
+.why{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(36px,6vw,110px);align-items:end}
+.why p+p{margin-top:18px}
+.why .src{margin-top:26px;color:var(--text-2)}
+.src a{color:var(--accent)}
+.tubes{display:flex;justify-content:space-between;gap:1vw;margin-top:clamp(56px,7vw,104px);border-bottom:1px solid var(--line);padding:0 1vw}
+.tubes svg{height:clamp(120px,19vw,290px);width:auto;overflow:visible;fill:none;stroke:var(--text);stroke-width:1.4;opacity:0;transform:translateY(40px);transition:opacity .8s var(--ease),transform 1s var(--ease);transition-delay:calc(var(--i)*80ms)}
+.in .tubes svg,.tubes.in svg{opacity:.92;transform:none}
+.tubes svg:nth-child(4){stroke:var(--tube);stroke-width:2.2}
+
+/* how */
+.how{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(36px,7vw,130px)}
+.how .stick{position:sticky;top:120px;align-self:start}
+.term{margin:30px 0 26px;padding:20px 22px;border-radius:14px;background:#140d0b;color:var(--tube);font:400 1.12rem/1.6 var(--mono);font-stretch:87.5%}
+.term i{display:inline-block;width:.6em;height:1.15em;vertical-align:-.2em;background:var(--tube);animation:blink 4s steps(1) infinite}
+@keyframes blink{0%,55%{opacity:1}56%,100%{opacity:.1}}
+.steps{list-style:none;padding:0;counter-reset:s;position:relative}
+.steps::before{content:"";position:absolute;left:21px;top:20px;bottom:40px;width:2px;background:var(--line)}
+.steps::after{content:"";position:absolute;left:21px;top:20px;bottom:40px;width:2px;background:var(--accent);transform-origin:top;transform:scaleY(var(--p,0))}
+.steps li{counter-increment:s;position:relative;padding:0 0 34px 72px}
+.steps li::before{content:counter(s);position:absolute;z-index:1;left:0;top:-7px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#3a241c;box-shadow:inset 0 0 0 1.5px var(--edge);font:400 .84rem/1 var(--mono);font-stretch:87.5%}
+.steps p{color:var(--text-2);max-width:46ch;margin-top:5px}
+.note{margin-top:8px;padding:18px 22px;border-radius:14px;background:var(--panel);color:var(--text-2);max-width:56ch}
+
+/* try it */
+.try-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:26px 60px;margin-bottom:44px}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:20px}
+.panel{background:rgba(20,13,11,.5);border-radius:20px;padding:22px;position:relative}
+.panel>h3{margin-bottom:12px}
+.panel svg{width:100%;height:auto;touch-action:pan-y}
+#plate{cursor:crosshair}
+.lab text{font:400 11px var(--mono);font-stretch:87.5%;fill:var(--text-2)}
+.reads{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.9fr);gap:20px;align-items:center}
+.reads div b{display:block;font:600 clamp(1.4rem,2.3vw,2.1rem)/1.1 var(--display);font-stretch:125%;font-variant-numeric:tabular-nums}
+.reads span{color:var(--text-2);font-size:.95rem}
+#say{font-weight:600;color:var(--text)}
+.slides{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:14px}
+.slides label{font-size:.95rem;color:var(--text-2)}
+input[type=range]{width:100%;height:30px;accent-color:#7f97ff;display:block}
+
+/* machine */
+.duo{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(30px,5vw,90px);align-items:center}
+.duo .big{position:relative}
+.duo .big img{width:min(100%,640px);margin:auto;filter:drop-shadow(0 40px 40px rgba(0,0,0,.35))}
+.spec{margin-top:34px;border-top:1px solid var(--line)}
+.spec div{display:grid;grid-template-columns:9.5rem 1fr;gap:16px;padding:13px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.spec dt{color:var(--text-2)} .spec dd{font-weight:600}
+.shots{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:20px;margin-top:clamp(56px,7vw,110px)}
+.shots figure{display:flex;flex-direction:column;background:var(--panel);border-radius:20px;overflow:hidden}
+.shots .ph{height:clamp(280px,31vw,460px);padding:26px;overflow:hidden}
+.shots .ph img{width:100%;height:100%;object-fit:contain;transition:transform .9s var(--ease)}
+.shots .ph.fill{padding:0}.shots .ph.fill img{object-fit:cover;object-position:50% 40%}
+.shots figure:hover img{transform:scale(1.035)}
+.shots figcaption{padding:20px 24px 26px;color:var(--text-2)} .shots figcaption b{display:block;color:var(--text);font-size:1.08rem}
+.cad{margin-top:clamp(64px,8vw,120px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:34px;align-items:end}
+.cad>p{grid-column:1/-1;max-width:52ch;color:var(--text-2)}
+.cad svg{height:150px;width:100%;fill:none;stroke:var(--accent);stroke-width:1.1;overflow:visible}
+.cad figcaption{margin-top:18px;font-size:.98rem;color:var(--text-2)} .cad figcaption b{color:var(--text);display:block}
+
+/* fixes */
+.fixes{margin-top:60px}
+.fix{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,4fr) minmax(0,5fr);gap:clamp(18px,4vw,70px);padding:34px 0;border-top:1px solid var(--line);align-items:baseline}
+.fix h3{font-size:clamp(1.25rem,1.9vw,1.7rem)}
+.fix p{max-width:40ch}.fix .was{color:var(--text-2)}
+.fix .now{position:relative;padding-left:30px}
+.fix .now::before{content:"";position:absolute;left:0;top:.62em;width:14px;height:8px;border-left:2.5px solid var(--tube);border-bottom:2.5px solid var(--tube);transform:rotate(-45deg)}
+
+/* results */
+#results .top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:clamp(30px,6vw,110px);align-items:end}
+#results h2{font-size:clamp(2.4rem,6.2vw,6.2rem);letter-spacing:-.035em}#results h2 span{white-space:nowrap;display:block}
+.strip{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px;margin-top:64px}
+.strip button{min-height:92px;border:0;border-radius:12px;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--edge);color:var(--text);cursor:pointer;font:400 .74rem/1.4 var(--mono);font-stretch:87.5%;transition:transform .35s var(--ease),background .35s var(--ease)}
+.strip button b{display:block;font:700 1.5rem/1.2 var(--display);font-stretch:125%}
+.strip button.ok{background:var(--tube);color:#0e2412;box-shadow:none}
+.strip button:hover{transform:translateY(-4px)}
+.strip button[aria-pressed=true]{transform:translateY(-6px);outline:3px solid var(--text);outline-offset:3px}
+.detail{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,90px);margin-top:44px;align-items:center}
+.detail svg{width:100%;max-width:520px}
+.detail svg text{font:400 12px var(--mono);font-stretch:87.5%;fill:var(--text)}
+.tr{min-height:208px}
+.tr h3{font-size:clamp(1.5rem,2.6vw,2.3rem);margin-bottom:12px}
+.tr p{max-width:46ch;color:var(--text-2)} .tr p+p{margin-top:12px} .tr p b{color:var(--text)}
+.stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px;margin-top:38px;border-top:1px solid var(--line);padding-top:26px}
+.stages b{display:block;font:700 clamp(1.3rem,2.1vw,1.95rem)/1.2 var(--display);font-stretch:125%;white-space:nowrap}
+.stages span{color:var(--text-2);font-size:.95rem;line-height:1.35;display:block}
+.honest{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;margin-top:clamp(60px,8vw,120px)}
+.honest .panel{padding:clamp(26px,3.2vw,46px)}
+.honest h3{font-size:clamp(1.3rem,2vw,1.75rem);margin-bottom:18px}
+.honest ul{padding:0}.honest li{margin:0 0 12px 1.1em;color:var(--text-2);max-width:52ch} .honest li b{color:var(--text)}
+.bars{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;align-items:end;height:170px;margin:26px 0 8px}
+.bars i{display:block;height:100%;transform-origin:bottom;transform:scaleY(0);background:var(--accent);border-radius:5px 5px 0 0;transition:transform 1s var(--ease);transition-delay:calc(var(--i)*50ms)}
+.in .bars i{transform:scaleY(var(--v))}
+.axis{display:grid;grid-template-columns:repeat(11,1fr);gap:6px;text-align:center;color:var(--text-2)}
+
+/* requirements */
+.req{width:100%;border-collapse:collapse;margin-top:50px;text-align:left}
+.req th,.req td{padding:20px 24px 20px 0;border-bottom:1px solid var(--line);vertical-align:baseline}
+.req thead th{color:var(--text-2);font-weight:400}
+.req tbody th{font-weight:600;width:42%}
+.req td:last-child{color:var(--text-2)}
+.st{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;font-weight:600}
+.st::before{content:"";width:13px;height:13px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--text-2)}
+.st.y::before{background:var(--tube);box-shadow:none}.st.p::before{background:linear-gradient(90deg,var(--accent) 50%,transparent 50%);box-shadow:inset 0 0 0 2px var(--accent)}
+
+/* real run video, off until the file exists */
+#run video{width:100%;border-radius:20px;margin-top:44px;background:#000}
+
+/* next */
+.next{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:clamp(36px,7vw,130px);align-items:start}
+.next ol{list-style:none;padding:0}
+.next li{padding:22px 0;border-bottom:1px solid var(--line)} .next li:first-child{padding-top:0}
+.next li p{color:var(--text-2);max-width:44ch;margin-top:4px}
+
+/* questions */
+.qa{max-width:940px;margin:0 auto}
+.qa details{border-bottom:1px solid var(--line)}
+.qa summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:24px;align-items:baseline;padding:24px 0;font:600 clamp(1.1rem,1.6vw,1.36rem)/1.3 var(--display);font-stretch:125%}
+.qa summary::-webkit-details-marker{display:none}
+.qa summary::after{content:"";flex:none;width:11px;height:11px;border-right:2.5px solid var(--accent);border-bottom:2.5px solid var(--accent);transform:rotate(45deg) translateY(-4px);transition:transform .35s var(--ease)}
+.qa details[open] summary::after{transform:rotate(225deg)}
+.qa details p{padding:0 0 28px;color:var(--text-2);max-width:62ch}
+.qa h2{margin-bottom:34px}
+
+.end{text-align:center;padding-bottom:clamp(110px,15vw,220px)!important}
+.end h2{font-size:clamp(2.4rem,6.4vw,6rem);max-width:15ch;margin:0 auto 26px}
+.end .lede{margin:0 auto 34px}
+.end::after{content:"";position:absolute;left:72%;bottom:15%;width:16px;height:16px;border-radius:50%;background:#e9f2ff;box-shadow:0 0 34px 14px rgba(160,200,255,.4)}
+footer{padding:34px var(--pad) 44px;border-top:1px solid var(--line);color:var(--text-2);background:rgba(10,14,26,.45)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 60px;justify-content:space-between}
+footer p{max-width:56ch;font-size:.97rem} footer strong{color:var(--text)}
+
+/* static hero: these five must match the list in the script exactly */
+@media (max-width: 720px){#hero{height:auto}.stage{display:none}.static{display:block}}
+@media (orientation: portrait) and (max-width: 1024px){#hero{height:auto}.stage{display:none}.static{display:block}}
+@media (orientation: portrait) and (pointer: coarse){#hero{height:auto}.stage{display:none}.static{display:block}}
+@media (orientation: landscape) and (pointer: coarse) and (max-height: 560px){#hero{height:auto}.stage{display:none}.static{display:block}}
+@media (prefers-reduced-motion: reduce){#hero{height:auto}.stage{display:none}.static{display:block}}
+.static{color:var(--ink);background:linear-gradient(#cdb08b,#dcc096 60%);padding-top:104px}
+.static .t{padding:0 var(--pad) 26px;max-width:760px}
+.static h1{font-size:clamp(2.7rem,12vw,5.4rem);line-height:.98;letter-spacing:-.035em}
+.static p.sub{margin:20px 0 26px;font-size:1.16rem;line-height:1.45;font-weight:500;max-width:34ch}
+.static .pic{position:relative;height:62svh;min-height:400px;overflow:hidden}
+.static .pic img{width:100%;height:100%;object-fit:cover;object-position:69% 50%;-webkit-mask-image:linear-gradient(transparent,#000 22%);mask-image:linear-gradient(transparent,#000 22%)}
+.static .concept{left:var(--pad);right:var(--pad);bottom:18px;max-width:none}
+
+@media (max-width:350px){.nav{gap:8px}.brand{margin-right:0;gap:8px;font-size:1rem}.nav .btn{padding:0 11px!important;font-size:.86rem!important;white-space:nowrap}}
+@media (max-height:560px){.cue{display:none}}
+@media (max-width:1000px){
+  .why,.how,.lab,.duo,.next,.detail,.honest,#results .top{grid-template-columns:minmax(0,1fr)}
+  .how .stick{position:static}
+  .shots{grid-template-columns:1fr}.shots .ph{height:min(96vw,480px)}
+  .cad{grid-template-columns:1fr 1fr}
+  .reads{grid-template-columns:repeat(4,minmax(0,1fr))}.reads .act{grid-column:1/-1}
+  .fix{grid-template-columns:1fr;gap:12px}
+  .strip{grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+@media (max-width:720px){
+  .nav{gap:14px;padding:12px var(--pad)}.nav a.l{display:none}
+  .nav .btn{min-height:44px;padding:0 16px;font-size:.95rem}
+  .stages{grid-template-columns:1fr 1fr}
+  .tubes svg:nth-child(n+6){display:none}.tubes{flex-wrap:nowrap}
+  .req thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .req tr{display:block;padding:20px 0;border-bottom:1px solid var(--line)}.req th,.req td{display:block;width:auto!important;padding:3px 0;border:0}
+  .spec div{grid-template-columns:7.6rem 1fr}
+  .slides{grid-template-columns:1fr}
+  .lab text{font-size:17px}
+  .reads{gap:14px 10px}
+}
+@media (pointer:coarse){.brand{min-height:44px}.qa summary,.src a{min-height:44px}input[type=range]{height:44px}.src a{display:inline-block;padding:9px 0}}
+
+body.paused *,body.paused *::before,body.paused *::after{animation-play-state:paused!important}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important;transition-delay:0s!important}
+  [data-in],.tubes svg{opacity:1!important;transform:none!important}
+  .bars i{transform:scaleY(var(--v))!important}.steps::after{transform:none!important}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to the main content</a>
+<div class="evening" aria-hidden="true"><div class="blue"></div><div class="dust"></div></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><path id="p-finger" d="M144.4 15.8L143.6 15.8L142.7 15.8L141.8 15.8L140.8 15.8L139.8 15.8L138.7 15.8L137.6 15.8L136.5 15.8L109.4 15.8L96.8 15.8L84.2 15.8L72.5 15.8L67 15.8L64.6 12.7L61.8 9.8L58.8 7.3L55.5 5.1L51.9 3.3L48.2 1.8L44.4 0.8L40.5 0.2L36.5 0L32.5 0.2L28.6 0.9L24.8 2L21.1 3.5L17.6 5.4L14.4 7.6L11.3 10.2L8.6 13.1L6.2 16.3L4.2 19.7L2.5 23.3L1.3 27L0.4 30.9L0 34.9L0 38.8L0.4 42.8L1.3 46.7L2.5 50.4L4.2 54L6.2 57.4L8.6 60.6L11.3 63.5L14.4 66.1L17.6 68.3L21.1 70.2L24.8 71.7L28.6 72.8L32.5 73.5L36.5 73.7L40.5 73.5L44.4 72.9L48.2 71.9L51.9 70.4L55.5 68.6L58.8 66.4L61.8 63.9L64.6 61L67 57.9L72.5 57.9L84.2 57.9L96.8 57.9L109.4 57.9L136.5 57.9L137.6 57.9L138.7 57.9L139.8 57.9L140.8 57.9L141.8 57.9L142.7 57.9L143.6 57.9L144.4 57.9M29.3 14.4L31.8 13.7L34.3 13.3L36.9 13.2L39.4 13.3L42 13.7L44.5 14.4L46.8 15.4L49.1 16.6L51.2 18.1L53.2 19.7L71 19.7L71 23L71 25L57.3 25L58.4 27.2L59.3 29.5L60 31.9L60.4 34.4L60.5 36.8L60.4 39.3L60 41.8L59.3 44.2L58.4 46.5L57.3 48.7L71 48.7L71 50.7L71 54L53.2 54L51.2 55.6L49.1 57.1L46.8 58.3L44.5 59.3L42 60L39.4 60.4L36.9 60.5L34.3 60.4L31.8 60L29.3 59.3L26.9 58.4L24.6 57.2L22.5 55.7L20.5 54.1L18.8 52.2L17.2 50.2L15.9 48L14.8 45.6L14 43.2L13.4 40.7L13.1 38.1L13.1 35.6L13.4 33L14 30.5L14.8 28.1L15.9 25.7L17.2 23.5L18.8 21.5L20.5 19.6L22.5 18L24.6 16.5L26.9 15.3L29.3 14.4M188.4 68.6L194.1 69.8L199.9 70.5L205.7 70.5L211.5 69.8L217.2 68.6L222.8 66.8L228.1 64.4L233.1 61.4L237.8 57.9L300 15.8L246.7 15.8L245.6 15.9L244.6 16.2L243.6 16.8L242.8 17.5L242.2 18.4L241.7 19.4L241.5 20.4L240.8 24.6L239.6 28.6L238 32.4L236 36.1L233.7 39.6L230.9 42.8L227.9 45.6L224.5 48.1L220.9 50.3L217.1 52L213.1 53.3L209.1 54.2L204.9 54.7L200.7 54.7L196.5 54.2L192.5 53.3L188.5 52L184.7 50.3L181.1 48.1L177.7 45.6L174.7 42.8L172 39.6L169.6 36.1L167.6 32.4L166 28.6L164.8 24.6L164.1 20.4L163.9 19.4L163.4 18.4L162.8 17.5L162 16.8L161 16.2L160 15.9L158.9 15.8L147.1 15.8L147.1 57.9L167.8 57.9L172.5 61.4L177.5 64.4L182.8 66.8L188.4 68.6M88.3 33.6L89 33.2L90.3 32.9L91.5 33L92.7 33.6L93.6 34.5L94.2 35.6L94.4 36.8M63 33.6L63.8 33.2L65 32.9L66.3 33L67.4 33.6L68.4 34.5L69 35.6L69.2 36.8M113.5 33.6L114.3 33.2L115.5 32.9L116.8 33L118 33.6L118.9 34.5L119.5 35.6L119.7 36.8M100.9 33.6L101.7 33.2L102.9 32.9L104.2 33L105.3 33.6L106.3 34.5L106.9 35.6L107.1 36.8M75.6 33.6L76.4 33.2L77.6 32.9L78.9 33L80.1 33.6L81 34.5L81.6 35.6L81.8 36.8M63 40.1L62.4 39.6L61.6 38.5L61.3 37.3L61.4 36L61.8 34.8L62.7 33.8M113.2 33.8L112.4 34.8L111.9 36L111.8 37.3L112.2 38.5L112.9 39.6L113.5 40.1M88.6 40.3L89.9 40.7L91.1 40.7L92.3 40.3L93.4 39.6L94.1 38.5L94.4 37.3M100.6 33.8L99.7 34.8L99.3 36L99.2 37.3L99.5 38.5L100.3 39.6L100.9 40.1M88.3 40.1L87.6 39.6L86.9 38.5L86.6 37.3L86.6 36L87.1 34.8L87.9 33.8M75.3 33.8L74.5 34.8L74 36L73.9 37.3L74.3 38.5L75 39.6L75.6 40.1M63.4 40.3L64.6 40.7L65.9 40.7L67.1 40.3L68.1 39.6L68.8 38.5L69.1 37.3M113.9 40.3L115.1 40.7L116.4 40.7L117.6 40.3L118.6 39.6L119.3 38.5L119.7 37.3M101.3 40.3L102.5 40.7L103.8 40.7L105 40.3L106 39.6L106.7 38.5L107 37.3M76 40.3L77.2 40.7L78.5 40.7L79.7 40.3L80.7 39.6L81.4 38.5L81.8 37.3" vector-effect="non-scaling-stroke"/><path id="p-hand" d="M235.3 129.9L240 129.9L244.6 129.6L249.2 129.1L253.6 128.3L257.8 127.4L261.8 126.2L265.5 124.9L268.9 123.3L271.9 121.6L274.5 119.8L276.7 117.8L278.4 115.8L279.6 113.7L300 86L300 0L279.6 27.7L278.4 29.8L276.7 31.8L274.5 33.8L271.9 35.6L268.9 37.3L265.5 38.9L261.8 40.2L257.8 41.4L253.6 42.3L249.2 43.1L244.6 43.6L240 43.9L235.3 43.9L235.3 129.9L209.3 139.4L100.1 198.4L83.4 204.5L80.8 202.9L73 198.3L66.8 194.5L59 189.9L41.7 179.5L22.9 168.2L16.7 164.4L10.4 160.7L0 154.4L0 78.2L0 58.6L0 23.5L6.7 21.1L17.1 27.4L23.4 31.1L29.6 34.9L48.4 46.2L65.7 56.5L73.4 61.2L79.7 65L87.4 69.6L90.1 71.2L83.4 73.7L80.8 72.1L73 67.4L66.8 63.6L59 59L41.7 48.6L22.9 37.3L16.7 33.6L10.4 29.8L0 23.5M263.4 15.6L265 17L266.3 18.5L267.2 20L267.7 21.6L267.9 23.2L267.8 24.8L267.2 26.3L266.3 27.9L265.1 29.4L263.5 30.8L261.7 32.1L259.5 33.3L257.1 34.4L254.4 35.4L251.5 36.2L248.4 36.9L245.2 37.4L241.9 37.8L238.6 37.9L235.2 38L231.8 37.8L228.5 37.5L225.3 37L222.2 36.3L219.3 35.5L216.6 34.6L214.1 33.5L211.9 32.3L173.2 46.5L173.2 117.6L194 130.1L209.3 124.5L100.1 183.5L90.1 187.1L90.1 125.9L90.1 106.3L90.1 71.2M31.4 71L31.4 72.4L38.2 76.5L31.6 79L24.8 74.9L24.8 73.5L24.8 66.5L41.7 76.6L58.7 86.8L58.7 93.8L58.7 95.2L51.9 91.2L52.4 93.1L52.9 95L53.2 96.9L53.4 98.7L53.5 100.5L53.4 102.2L53.2 103.9L52.9 105.4L52.4 106.8L51.9 108L58.7 112.1L58.7 113.5L58.7 120.5L41.7 110.3L24.8 100.1L31.4 97.7L48.4 107.9L65.3 118M38.2 76.5L37.7 77.7L37.2 79.1L36.9 80.6L36.7 82.3L36.7 84L36.7 85.8L36.9 87.6L37.2 89.5L37.7 91.4L38.2 93.3L31.6 95.8L31 93.9L30.6 92L30.2 90.1L30 88.2L30 86.4L30 84.7L30.2 83.1L30.6 81.6L31 80.2L31.6 79M146.3 113.6L147 113.3L147.8 113.1L148.7 113L149.6 112.9L150.5 113L151.4 113.2L152.1 113.4L152.8 113.7M21.5 82.7L21.7 81.9L21.7 81L21.5 80L21.2 79.1L20.6 78.3L20 77.7M13.8 73.9L14.4 74.5L14.9 75.3L15.3 76.3L15.5 77.3L15.5 78.2L15.3 78.9M26.3 81.4L26.9 82L27.4 82.8L27.8 83.8L28 84.8L28 85.7L27.8 86.4M59.1 105.2L59.3 104.5L59.3 103.6L59.1 102.6L58.7 101.6L58.2 100.8L57.6 100.2M9 75.1L9.2 74.4L9.2 73.5L9 72.5L8.6 71.6L8.1 70.7L7.5 70.1M65.3 109L65.6 108.2L65.6 107.3L65.3 106.4L65 105.4L64.4 104.6L63.8 104M70.1 107.7L70.7 108.3L71.2 109.2L71.6 110.1L71.8 111.1L71.8 112L71.6 112.7M76.3 111.5L77 112.1L77.5 112.9L77.9 113.9L78.1 114.9L78.1 115.8L77.9 116.5M146.1 116.1L146.7 116.5L147.5 116.7L148.4 116.8L149.3 116.9M81.1 155.9L158.5 127.5L125.7 107.7L125.7 122.7L158.5 142.4M12.1 77.5L12.6 78.3L13.1 79L13.8 79.5M5.8 73.7L6.3 74.6L6.9 75.3L7.5 75.7M24.6 85L25.1 85.9L25.7 86.6L26.3 87M62.1 107.6L62.6 108.4L63.2 109.1L63.8 109.5M74.6 115.1L75.1 116L75.7 116.6L76.3 117.1M18.3 81.2L18.8 82.1L19.4 82.8L20 83.2M68.4 111.3L68.9 112.2L69.5 112.9L70.1 113.3M55.9 103.8L56.4 104.7L56.9 105.4L57.6 105.8M83.4 73.7L83.4 108.7L83.4 128.4L83.4 204.5M150.2 116.9L151.1 116.8L151.9 116.6L152.5 116.3M24.8 100.1L24.8 93.1L24.8 91.7L31.6 95.8M74.2 113L74.3 112.3L74.5 111.6M51.9 91.2L58.6 88.7L59.1 90.6M55.4 101.7L55.5 101L55.7 100.3M24.1 82.9L24.2 82.2L24.5 81.5M62 104.1L61.7 104.8L61.7 105.5M67.9 109.2L68 108.5L68.3 107.8M5.3 71.6L5.4 70.9L5.7 70.2M11.6 75.4L11.7 74.7L11.9 74M17.9 79.1L17.9 78.4L18.2 77.8M173.2 46.5L194 59.1L235.3 43.9M55.4 101.9L55.5 102.8M5.3 71.8L5.5 72.7M74.2 113.1L74.3 114.1M24.8 74.9L31.4 72.4M24.1 83.1L24.3 84M67.9 109.4L68.1 110.3M150.2 84.4L193.2 110.2M17.9 79.3L18 80.3M61.7 105.6L61.8 106.6M11.6 75.5L11.7 76.5M194 59.1L194 130.1M264.4 13L300 0" vector-effect="non-scaling-stroke"/><path id="p-forearm" d="M7.9 100.7L4.5 96.3L0 89.4L67.4 59.7L72.6 58.1L205.1 17.7L242.4 9.9L289.8 0L294.9 5.3L300 10.6L300 15.1L232.2 29.2L232.2 37.4L232.2 43.2L300 29L300 33.6L252.6 43.6L79.7 79.7L8.5 100.6L7.9 100.7L75.8 70.8L82.7 68.7L215.2 28.3L252.5 20.5L300 10.6M278.2 6.2L278.2 4.1L282 8L285.7 12L252.3 18.9L248.5 15L244.7 11.1L244.7 13.2L278.2 6.2L282 10.1M222.1 32.6L289.8 18.4L290.8 19.4L223 33.6M282 28.9L278.2 25L244.7 32L248.5 35.9M290.8 19.4L290.8 21.9L294.9 26.2M231.3 42.2L299.1 28.1L300 29M243.3 12.9L290.8 3L294.9 7.4M289.8 18.4L289.8 22.9L294.9 28.3M278.2 25L278.2 27L282 31M244.7 32L244.7 34L278.2 27M285.6 9.1L285.6 11.1M223 19.7L290.8 5.5M243.4 31.8L290.8 21.9M281.9 26.1L281.9 28.1M286.8 5.2L286.8 7.2M244.7 11.1L278.2 4.1M281.9 5.2L281.9 7.2" vector-effect="non-scaling-stroke"/><path id="p-container" d="M0 46.2L0 253.8L0.5 258.8L1.9 263.8L4.2 268.6L7.4 273.2L11.5 277.7L16.4 281.8L22.1 285.6L28.4 289.1L35.4 292.1L42.8 294.7L50.8 296.8L59 298.4L67.6 299.5L76.2 300L85 300L93.6 299.5L102.2 298.4L110.4 296.8L118.4 294.7L125.8 292.1L132.8 289.1L139.1 285.6L144.8 281.8L149.7 277.7L153.8 273.2L157 268.6L159.3 263.8L160.7 258.8L161.2 253.8L161.2 46.2L160.7 51.2L159.3 56.1L158.5 58.1L157 60.9L153.8 65.6L149.7 70L144.8 74.1L139.1 78L132.8 81.4L125.8 84.4L118.4 87L110.4 89.1L102.2 90.7L93.6 91.8L85 92.3L76.2 92.3L67.6 91.8L65.2 91.5L59 90.7L50.8 89.1L42.8 87L35.4 84.4L28.4 81.4L22.1 78L16.4 74.1L11.5 70L7.4 65.6L4.2 60.9L2.7 58.1L1.9 56.1L0.5 51.2L0 46.2L0.5 41.2L1.9 36.2L2.7 34.2L4.2 31.4L7.4 26.8L11.5 22.3L16.4 18.2L22.1 14.4L28.4 10.9L35.4 7.9L42.8 5.3L50.8 3.2L59 1.6L67.6 0.5L76.2 0L85 0L93.6 0.5L96 0.8L102.2 1.6L110.4 3.2L118.4 5.3L125.8 7.9L132.8 10.9L139.1 14.4L144.8 18.2L149.7 22.3L153.8 26.8L157 31.4L158.5 34.2L159.3 36.2L160.7 41.2L161.2 46.2M75.4 23.1L77.5 23.4L79.6 23.5L80.6 23.5L81.6 23.5L83.7 23.4L85.8 23.1L87.7 22.7L89.6 22.2L91.4 21.6L93.1 20.9L94.6 20.1L96 19.2L97.1 18.2L98.1 17.1L98.9 16L99.5 14.8L99.8 13.6L99.9 12.5L99.8 11.3L99.5 10.1L98.9 8.9L98.1 7.8L97.1 6.7L96 5.8L94.6 4.8L93.1 4L91.4 3.3L89.6 2.7L87.7 2.2L85.8 1.8L83.7 1.5L81.6 1.4L79.6 1.4L77.5 1.5L75.4 1.8L73.5 2.2L71.6 2.7L69.8 3.3L68.1 4L66.6 4.8L65.2 5.8L64.1 6.7L63.1 7.8L62.3 8.9L61.7 10.1L61.4 11.3L61.3 12.5L61.4 13.6L61.7 14.8L62.3 16L63.1 17.1L64.1 18.2L65.2 19.2L66.6 20.1L68.1 20.9L69.8 21.6L71.6 22.2L73.5 22.7L75.4 23.1M19.7 22.6L19.9 23.8L20.3 25L20.9 26.1L21.7 27.2L22.8 28.3L24 29.3L25.4 30.2L26.9 31L28.6 31.7L30.5 32.2L32.4 32.7L34.4 33.1L36.4 33.3L38.5 33.4L40.6 33.4L42.7 33.2L44.7 32.9L46.7 32.5L48.5 32L50.3 31.3L51.9 30.6L53.4 29.7L54.7 28.8L55.9 27.8L56.8 26.7L57.5 25.6L58 24.4L58.3 23.2L58.3 22L58.2 20.8L57.8 19.7L57.2 18.5L56.3 17.4L55.3 16.4L54.1 15.4L52.7 14.5L51.1 13.7L49.4 13L47.6 12.4L45.7 11.9L43.7 11.6L41.6 11.4L39.6 11.3L37.5 11.3L35.4 11.4L33.4 11.7L31.4 12.2L29.5 12.7L27.8 13.3L26.1 14.1L24.7 14.9L23.4 15.9L22.2 16.9L21.3 17.9L20.6 19.1L20.1 20.2L19.8 21.4L19.7 22.3M56.1 29.5L55.1 30.5L54.4 31.6L53.8 32.8L53.5 34L53.4 35.2L53.5 36.4L53.8 37.6L54.4 38.7L55.1 39.8L56.1 40.9L57.3 41.9L58.7 42.8L60.2 43.6L61.8 44.4L63.6 45L65.5 45.5L67.5 45.9L69.5 46.1L71.6 46.2L73.7 46.2L75.8 46.1L77.8 45.9L79.8 45.5L81.7 45L83.5 44.4L85.2 43.6L86.7 42.8L88 41.9L89.2 40.9L90.2 39.8L91 38.7L91.5 37.6L91.9 36.4L92 35.2L91.9 34L91.5 32.8L91 31.6L90.2 30.5L89.2 29.5L88 28.5L86.7 27.6L85.2 26.7L83.5 26L81.7 25.4L79.8 24.9L77.8 24.5L75.8 24.3L73.7 24.1L71.6 24.1L69.5 24.3L67.5 24.5L65.5 24.9L63.6 25.4L61.8 26L60.2 26.7L58.7 27.6L57.3 28.5L56.6 29M89.6 89.7L91.4 89L93.1 88.3L94.6 87.5L96 86.6L97.1 85.6L98.1 84.5L98.9 83.4L99.5 82.3L99.8 81.1L99.9 79.9L99.8 78.7L99.5 77.5L98.9 76.3L98.1 75.2L97.1 74.2L96 73.2L94.6 72.3L93.1 71.4L91.4 70.7L89.6 70.1L87.7 69.6L85.8 69.2L83.7 68.9L81.6 68.8L79.6 68.8L77.5 68.9L75.4 69.2L73.5 69.6L71.6 70.1L69.8 70.7L68.1 71.4L66.6 72.3L65.2 73.2L64.1 74.2L63.1 75.2L62.3 76.3L61.7 77.5L61.4 78.7L61.3 79.9L61.4 81.1L61.7 82.3L62.3 83.4L63.1 84.5L64.1 85.6L65.2 86.6L66.6 87.5L68.1 88.3L69.8 89L71.6 89.7L73.5 90.2L75.4 90.5L77.5 90.8L79.6 90.9L81.6 90.9L83.7 90.8L85.8 90.5L87.7 90.2L89.6 89.7M102.9 70.3L103 71.5L103.4 72.7L104 73.8L104.9 74.9L105.9 76L107.1 76.9L108.5 77.8L110.1 78.6L111.8 79.3L113.6 79.9L115.5 80.4L117.5 80.7L119.6 81L121.6 81.1L123.7 81L125.8 80.9L127.8 80.6L129.8 80.2L131.7 79.6L133.4 79L135.1 78.2L136.5 77.4L137.8 76.5L139 75.4L139.9 74.4L140.6 73.3L141.1 72.1L141.4 70.9L141.5 69.7L141.3 68.5L140.9 67.3L140.3 66.2L139.5 65.1L138.4 64L137.2 63.1L135.8 62.2L134.3 61.4L132.6 60.7L130.7 60.1L128.8 59.6L126.8 59.3L124.8 59L122.7 58.9L120.6 59L118.5 59.1L116.5 59.4L114.5 59.8L112.7 60.4L110.9 61L109.3 61.8L107.8 62.6L106.5 63.5L105.4 64.5L104.4 65.6L103.7 66.7L103.2 67.9L102.9 69.1L102.9 70M19.7 69.7L19.9 68.5L20.3 67.3L20.9 66.2L21.7 65.1L22.8 64L24 63.1L25.4 62.2L26.9 61.4L28.6 60.7L30.5 60.1L32.4 59.6L34.4 59.3L36.4 59L38.5 58.9L40.6 59L42.7 59.1L44.7 59.4L46.7 59.8L48.5 60.4L50.3 61L51.9 61.8L53.4 62.6L54.7 63.5L55.9 64.5L56.8 65.6L57.5 66.7L58 67.9L58.3 69.1L58.3 70.3L58.2 71.5L57.8 72.7L57.2 73.8L56.3 74.9L55.3 76L54.1 76.9L52.7 77.8L51.1 78.6L49.4 79.3L47.6 79.9L45.7 80.4L43.7 80.7L41.6 81L39.6 81.1L37.5 81L35.4 80.9L33.4 80.6L31.4 80.2L29.5 79.6L27.8 79L26.1 78.2L24.7 77.4L23.4 76.5L22.2 75.4L21.3 74.4L20.6 73.3L20.1 72.1L19.8 70.9L19.7 70M102.9 22.3L102.9 23.2L103.2 24.4L103.7 25.6L104.4 26.7L105.4 27.8L106.5 28.8L107.8 29.7L109.3 30.6L110.9 31.3L112.7 32L114.5 32.5L116.5 32.9L118.5 33.2L120.6 33.4L122.7 33.4L124.8 33.3L126.8 33.1L128.8 32.7L130.7 32.2L132.6 31.7L134.3 31L135.8 30.2L137.2 29.3L138.4 28.3L139.5 27.2L140.3 26.1L140.9 25L141.3 23.8L141.5 22.6L141.4 21.4L141.1 20.2L140.6 19.1L139.9 17.9L139 16.9L137.8 15.9L136.5 14.9L135.1 14.1L133.4 13.3L131.7 12.7L129.8 12.2L127.8 11.7L125.8 11.4L123.7 11.3L121.6 11.3L119.6 11.4L117.5 11.6L115.5 11.9L113.6 12.4L111.8 13L110.1 13.7L108.5 14.5L107.1 15.4L105.9 16.4L104.9 17.4L104 18.5L103.4 19.7L103 20.8L102.9 22M105.1 62.9L106.1 61.8L106.8 60.7L107.4 59.5L107.7 58.3L107.8 57.1L107.7 55.9L107.4 54.8L106.8 53.6L106.1 52.5L105.1 51.4L103.9 50.4L102.5 49.5L101 48.7L99.4 48L97.6 47.4L95.7 46.9L93.7 46.5L91.7 46.2L89.6 46.1L87.5 46.1L85.4 46.2L83.4 46.5L81.4 46.9L79.5 47.4L77.7 48L76 48.7L74.5 49.5L73.2 50.4L72 51.4L71 52.5L70.2 53.6L69.7 54.8L69.3 55.9L69.2 57.1L69.3 58.3L69.7 59.5L70.2 60.7L71 61.8L72 62.9L73.2 63.8L74.5 64.8L76 65.6L77.7 66.3L79.5 66.9L81.4 67.4L83.4 67.8L85.4 68.1L87.5 68.2L89.6 68.2L91.7 68.1L93.7 67.8L95.7 67.4L97.6 66.9L99.4 66.3L101 65.6L102.5 64.8L103.9 63.8L104.6 63.3M2.5 45.6L2.8 44.4L3.2 43.2L3.9 42.1L4.8 41L5.8 39.9L7.1 39L8.6 38.1L10.1 37.3L11.9 36.7L13.7 36.1L15.7 35.7L17.7 35.3L19.7 35.2L21.8 35.1L23.9 35.2L26 35.3L28 35.7L29.9 36.1L31.8 36.7L33.5 37.3L35.1 38.1L36.5 39L37.8 39.9L38.9 41L39.8 42.1L40.4 43.2L40.9 44.4L41.1 45.6L41.1 46.8L40.9 48L40.4 49.1L39.8 50.3L38.9 51.4L37.8 52.4L36.5 53.3L35.1 54.2L33.5 55L31.8 55.7L29.9 56.2L28 56.7L26 57L23.9 57.2L21.8 57.2L19.7 57.2L17.7 57L15.7 56.7L13.7 56.2L11.9 55.7L10.1 55L8.6 54.2L7.1 53.3L5.8 52.4L4.8 51.4L3.9 50.3L3.2 49.1L2.8 48L2.5 46.8M120.1 46.8L120.3 48L120.8 49.1L121.4 50.3L122.3 51.4L123.4 52.4L124.7 53.3L126.1 54.2L127.7 55L129.4 55.7L131.3 56.2L133.2 56.7L135.2 57L137.3 57.2L139.4 57.2L141.5 57.2L143.5 57L145.5 56.7L147.5 56.2L149.3 55.7L151.1 55L152.7 54.2L154.1 53.3L155.4 52.4L156.4 51.4L157.3 50.3L158 49.1L158.4 48L158.7 46.8L158.7 45.6L158.4 44.4L158 43.2L157.3 42.1L156.4 41L155.4 39.9L154.1 39L152.7 38.1L151.1 37.3L149.3 36.7L147.5 36.1L145.5 35.7L143.5 35.3L141.5 35.2L139.4 35.1L137.3 35.2L135.2 35.3L133.2 35.7L131.3 36.1L129.4 36.7L127.7 37.3L126.1 38.1L124.7 39L123.4 39.9L122.3 41L121.4 42.1L120.8 43.2L120.3 44.4L120.1 45.6M160.7 248.8L161.2 253.8" vector-effect="non-scaling-stroke"/><path id="p-tube" d="M0.1 294.7L0.5 295.4L1.2 296L2 296.5L3.2 297.1L4.5 297.6L6.1 298.1L7.8 298.5L9.7 298.9L11.8 299.2L14 299.5L16.2 299.7L18.6 299.8L21 299.9L23.4 299.9L25.7 299.8L28.1 299.7L30.4 299.5L32.5 299.2L34.6 298.9L36.5 298.5L38.2 298.1L39.8 297.6L41.1 297.1L42.3 296.5L43.1 296L43.8 295.4L44.2 294.7M0.3 294.9L0.7 295.6L1.4 296.1L2.2 296.7L3.4 297.3L4.7 297.8L6.2 298.2L7.9 298.7L9.8 299L11.9 299.3L14 299.6L16.3 299.8L18.6 299.9L21 300L23.3 300L25.7 299.9L28 299.8L30.3 299.6L32.4 299.3L34.5 299L36.4 298.7L38.1 298.2L39.6 297.8L41 297.3L42.1 296.7L42.9 296.1L43.6 295.6L44 294.9M3.5 17.3L4 17.9L4.8 18.4L5.8 18.8L6.9 19.3L8.3 19.7L9.8 20.1L11.4 20.4L13.2 20.7L15.1 20.9L17 21L19.1 21.2L21.1 21.2L23.2 21.2L25.2 21.2L27.3 21L29.2 20.9L31.1 20.7L32.9 20.4L34.5 20.1L36 19.7L37.4 19.3L38.5 18.8L39.5 18.4L40.3 17.9L40.8 17.3M3.3 17.1L3.8 17.7L4.6 18.2L5.6 18.7L6.8 19.1L8.1 19.5L9.6 19.9L11.3 20.2L13.1 20.5L15 20.7L17 20.9L19 21L21.1 21.1L23.2 21.1L25.3 21L27.3 20.9L29.3 20.7L31.2 20.5L33 20.2L34.7 19.9L36.2 19.5L37.6 19.1L38.7 18.7L39.7 18.2L40.5 17.7L41 17.1M3.5 3.9L4 3.4L4.8 2.9L5.8 2.4L6.9 1.9L8.3 1.5L9.8 1.2L11.4 0.8L13.2 0.6L15.1 0.3L17 0.2L19.1 0.1L21.1 0L23.2 0L25.2 0.1L27.3 0.2L29.2 0.3L31.1 0.6L32.9 0.8L34.5 1.2L36 1.5L37.4 1.9L38.5 2.4L39.5 2.9L40.3 3.4L40.8 3.9M3.3 4.1L3.8 3.6L4.6 3L5.6 2.6L6.8 2.1L8.1 1.7L9.6 1.3L11.3 1L13.1 0.7L15 0.5L17 0.3L19 0.2L21.1 0.1L23.2 0.1L25.3 0.2L27.3 0.3L29.3 0.5L31.2 0.7L33 1L34.7 1.3L36.2 1.7L37.6 2.1L38.7 2.6L39.7 3L40.5 3.6L41 4.1M3.3 6.2L3.8 6.7L4.6 7.3L5.6 7.7L6.8 8.2L8.1 8.6L9.6 9L11.3 9.3L13.1 9.6L15 9.8L17 10L19 10.1L21.1 10.1L23.2 10.1L25.3 10.1L27.3 10L29.3 9.8L31.2 9.6L33 9.3L34.7 9L36.2 8.6L37.6 8.2L38.7 7.7L39.7 7.3L40.5 6.7L41 6.2M3.5 6L4 6.5L4.8 7L5.8 7.5L6.9 7.9L8.3 8.4L9.8 8.7L11.4 9L13.2 9.3L15.1 9.5L17 9.7L19.1 9.8L21.1 9.9L23.2 9.9L25.2 9.8L27.3 9.7L29.2 9.5L31.1 9.3L32.9 9L34.5 8.7L36 8.4L37.4 7.9L38.5 7.5L39.5 7L40.3 6.5L40.8 6M7.7 40.7L8.3 41.1L9.1 41.5L10 41.8L11.1 42.2L12.3 42.5L13.6 42.7L15 42.9L16.5 43.1L18.1 43.3L19.7 43.4L21.3 43.4L23 43.4L24.6 43.4L26.2 43.3L27.8 43.1L29.3 42.9L30.7 42.7L32 42.5L33.2 42.2L34.3 41.8L35.2 41.5L36 41.1L36.6 40.7M7.4 40.7L8.1 41.1L8.9 41.5L9.8 41.9L10.9 42.2L12.1 42.5L13.4 42.8L14.9 43L16.4 43.2L18 43.3L19.6 43.4L21.3 43.5L23 43.5L24.7 43.4L26.3 43.3L27.9 43.2L29.4 43L30.9 42.8L32.2 42.5L33.4 42.2L34.5 41.9L35.4 41.5L36.2 41.1L36.9 40.7M7.4 40.3L8.1 40.7L8.9 41.1L9.8 41.5L10.9 41.8L12.1 42.1L13.4 42.4L14.9 42.6L16.4 42.8L18 42.9L19.6 43L21.3 43L19.7 42.9L18.1 42.8L16.5 42.7L15 42.5L13.6 42.3L12.3 42L11.1 41.7L10 41.4L9.1 41.1L8.3 40.7L7.7 40.3M36.9 40.3L36.2 40.7L35.4 41.1L34.5 41.5L33.4 41.8L32.2 42.1L30.9 42.4L29.4 42.6L27.9 42.8L26.3 42.9L24.7 43L23 43L24.6 42.9L26.2 42.8L27.8 42.7L29.3 42.5L30.7 42.3L32 42L33.2 41.7L34.3 41.4L35.2 41.1L36 40.7L36.6 40.3M26.8 208.2L28.3 208.1L29.7 207.9L28.2 208.1L26.9 208.3L26.9 242.6L26.9 245.7L28 245.6L30.3 245.4L32.5 245.2L34.5 244.8L36.4 244.5L38.1 244L39.7 243.6L41 243.1L42.1 242.5L43 241.9L43.6 241.4L44 240.7M0.1 241L0.5 241.6L1.2 242.2L2 242.7L3.2 243.3L4.5 243.8L6.1 244.3L7.8 244.7L9.7 245.1L11.8 245.4L14 245.7L16.2 245.9L17.4 245.9L17.4 210.2L18.6 210.4M36.1 206.1L35.4 206.4L34.5 206.8L33.5 207.1L32.4 207.4L31.1 207.7L29.7 207.9L31.1 207.6L32.3 207.4L33.5 207.1L34.6 206.8L35.5 206.5L36.3 206.1L36.8 205.7M26.9 209.1L26.9 197L26.9 195.8L26.9 207.9L27.9 207.9L29.4 207.7L30.8 207.4L32.2 207.2L33.4 206.9L34.5 206.6L35.4 206.2L36.2 205.8L36.8 205.4M7.5 205.4L8.1 205.8L8.9 206.2L9.8 206.6L10.9 206.9L12.1 207.2L13.5 207.4L14.9 207.7L16.4 207.9L17.4 207.9L17.4 195.8L17.4 197L17.4 209.1M0.3 240.7L0.7 241.4L1.3 241.9L2.2 242.5L3.3 243.1L4.6 243.6L6.2 244L7.9 244.5L9.8 244.8L11.9 245.2L14 245.4L16.3 245.6L17.4 245.8M26.9 245.7L28.1 245.9L30.4 245.7L32.5 245.4L34.6 245.1L36.5 244.7L38.2 244.3L39.8 243.8L41.1 243.3L42.3 242.7L43.1 242.2L43.8 241.6L44.2 241M7.5 205.7L8.1 206.1L8.8 206.5L9.7 206.8L10.8 207.1L11.9 207.4L13.2 207.7L14.6 207.9L16 208.1L17.5 208.2M8.2 206.1L8.9 206.4L9.8 206.8L10.8 207.1L12 207.4L13.2 207.6L14.6 207.9L16.1 208.1L17.4 208.3L17.4 242.6M8.2 205.7L8.9 206.1L9.8 206.5L10.8 206.8L12 207.1L13.2 207.3L14.6 207.6L16 207.8L17.5 207.9M26.8 207.9L28.3 207.8L29.7 207.6L31.1 207.3L32.3 207.1L33.5 206.8L34.5 206.5L35.4 206.1L36.1 205.7M36.5 236L38.2 236.4L39.8 236.9L41.1 237.4L42.3 237.9L43.1 238.5L43.8 239.1L44.2 239.7M36.4 235.8L38.1 236.2L39.7 236.7L41 237.2L42.1 237.7L43 238.3L43.6 238.9L44 239.5M0.1 239.7L0.5 239.1L1.2 238.5L2 237.9L3.2 237.4L4.5 236.9L6.1 236.4M0.3 239.5L0.7 238.9L1.3 238.3L2.2 237.7L3.3 237.2L4.6 236.7L6.2 236.2M19.1 210.5L21 210.6L22.2 210.6L23.4 210.6L25.2 210.5M33.6 241.4L34.6 241.1L35.5 240.8L36.2 240.4M14.6 242.2L16 242.4L17.4 242.6L17.4 245.7M8.1 240.4L8.8 240.8L9.7 241.1L10.7 241.4M25.7 210.4L26.9 210.2L26.9 245.9M13.4 19.6L14.9 19.8L16.4 20M18 196.2L18.8 196.6L19.6 196.9M26.9 242.6L28.3 242.4L29.7 242.2M27.9 20L29.4 19.8L30.9 19.6M24.7 196.9L25.5 196.6L26.3 196.2M26.9 245.8L28.1 245.9M7.5 240L8 240.4M0 240.3L0 294.1M36.3 240.4L36.9 240M41.5 5.1L41.5 16.1M21.3 43L23 43M13.2 242L14.5 242.2M40.5 14.5L41 15M44.3 240.3L44.3 294.1M43.8 292.9L44.2 293.5M31.2 242L32.4 241.8M37.6 204.4L37.6 238.8M6.6 39.5L6.7 204.1M37.6 204.1L37.7 39.5M29.8 242.2L31.1 242M37.7 16.3L37.7 39M43.6 293.1L44 293.7M11.9 241.8L13.1 242M6.7 204.4L6.7 238.8M6.6 16.3L6.6 39M32.4 241.7L33.5 241.5M2.8 5.1L2.8 16.1M33.4 19L34.5 18.7M10.8 241.5L11.9 241.7" vector-effect="non-scaling-stroke"/></defs></svg>
+
+<nav class="nav" aria-label="Main">
+  <a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#2a45d0"/><rect x="13" y="6" width="6" height="20" rx="2" fill="#6cc975" transform="rotate(35 16 16)"/></svg>Retriever</a>
+  <a class="l" href="#how">How it works</a>
+  <a class="l" href="#arm">The arm</a>
+  <a class="l" href="#next">What's next</a>
+  <a class="btn" href="#results">See the test results</a>
+</nav>
+
+<main id="main" tabindex="-1">
+<div id="top"></div>
+<header id="hero">
+  <div class="stage" id="stage">
+    <div class="poster" id="poster"></div>
+    <video id="film" preload="none" muted playsinline aria-hidden="true" tabindex="-1"></video>
+    <div class="veil"></div><div class="fade"></div>
+    <div class="band e-settle" data-a="0" data-b="0.23"><h1 class="hl" data-split>Nobody is driving.</h1><p class="sub">Retriever is a robot arm that finds a Mars sample tube, picks it up and puts it away by itself.</p></div>
+    <div class="band e-drift" data-a="0.25" data-b="0.48"><p class="hl" data-split>First it looks.</p><p class="sub">One camera on the wrist. Up to 14 views of the ground.</p></div>
+    <div class="band e-align" data-a="0.5" data-b="0.73"><p class="hl" data-split>Then it lines up.</p><p class="sub">The hand turns to match the tube and stops 50 mm above it.</p></div>
+    <div class="band e-rise" data-a="0.75" data-b="1"><p class="hl" data-split>Then it grabs.</p><p class="sub">4 of our first 10 tubes made it in, including 3 of the last 4.</p><p class="row"><a class="btn" href="#results">See the test results</a></p></div>
+    <div class="cue" id="cue"><svg class="ring" id="ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-opacity=".3" stroke-width="3"/><circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="126" transform="rotate(-90 24 24)" style="stroke-dashoffset:var(--ld,126)"/><path d="M17 21l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>Scroll to bring it down</div>
+    <p class="concept">Artist's concept, made with AI. Real tests so far were on a tabletop.</p>
+  </div>
+  <div class="static">
+    <div class="t"><h1>Nobody is driving.</h1><p class="sub">Retriever is a robot arm that finds a Mars sample tube, picks it up and puts it away by itself.</p><a class="btn" href="#results">See the test results</a></div>
+    <div class="pic"><img src="assets/hero-ending.jpg" alt="Artist's concept: the blue Retriever gripper hovering over a green sample tube on Martian sand" loading="lazy" width="1928" height="1076"><p class="concept">Artist's concept, made with AI. Real tests so far were on a tabletop.</p></div>
+  </div>
+</header>
+
+<section class="s" id="why"><div class="wrap" data-watch>
+  <div class="why">
+    <h2 data-in>Ten tubes are waiting on Mars.</h2>
+    <div data-in style="--i:1">
+      <p class="lede">NASA's Perseverance rover left 10 sample tubes on the ground as a backup. The first plan to bring Mars samples home lost its funding in 2026. In November, NASA described a new one.</p>
+      <p class="lede">Whatever flies, something has to pick up those tubes. NASA HUNCH asked students to build it, small enough to ride on a rover.</p>
+      <p class="src">Sources: <a href="https://www.planetary.org/space-missions/mars-sample-return">The Planetary Society</a> and <a href="https://earthsky.org/space/mars-sample-return-nasa-perseverance-rover-psra">EarthSky</a></p>
+    </div>
+  </div>
+  <div class="tubes" aria-hidden="true" id="tubes"></div>
+</div></section>
+
+<section class="s" id="how"><div class="wrap how">
+  <div class="stick" data-watch>
+    <h2 data-in>One word starts it.</h2>
+    <p class="term" data-in style="--i:1">&gt; mission<i></i></p>
+    <p class="lede" data-in style="--i:2">After that, our hands are off. The arm runs ten steps, then goes back for the second tube.</p>
+  </div>
+  <div>
+    <ol class="steps" id="steps">
+      <li><h3>Search</h3><p>The arm moves its camera through up to 14 views.</p></li>
+      <li><h3>Find</h3><p>It needs 3 matching looks before it trusts a spot.</p></li>
+      <li><h3>Look again</h3><p>The base turns 5 degrees. A second view settles which way the tube leans.</p></li>
+      <li><h3>Hover</h3><p>The hand stops 50 mm above the tube.</p></li>
+      <li><h3>Line up</h3><p>The hand turns until the jaw matches the tube.</p></li>
+      <li><h3>Grab and lift</h3><p>The jaw closes and the arm lifts in 10 mm steps.</p></li>
+      <li><h3>Check which end is up</h3><p>It loosens its grip and rocks the hand. If the tube slides out of view, it was the wrong way round.</p></li>
+      <li><h3>Swing to the back</h3><p>The arm folds high and turns to the container.</p></li>
+      <li><h3>Lower</h3><p>It nudges each joint until the sensors match the target.</p></li>
+      <li><h3>Drop</h3><p>The jaw snaps open and the tube falls in.</p></li>
+    </ol>
+    <p class="note">If it misses, it goes back and searches again, up to 3 tries. That works in simulation. We have not recorded a real recovery yet.</p>
+  </div>
+</div></section>
+
+<section class="s" id="try"><div class="wrap" data-watch>
+  <div class="try-head"><h2 data-in>Drop a tube. Watch it think.</h2><p class="lede" data-in style="--i:1">Click anywhere in the circle. The page solves the joint angles with our arm's real measurements.</p></div>
+  <div class="lab" data-in style="--i:2">
+    <div class="panel"><h3>From above</h3>
+      <svg id="plate" viewBox="0 0 460 500" role="img" aria-label="Top view of the 300 mm circle, the tube and the arm"></svg>
+      <div class="slides"><label>Forward <input type="range" id="fx" min="215" max="515" value="365"></label><label>Left or right <input type="range" id="fy" min="-105" max="195" value="45"></label></div>
+    </div>
+    <div class="panel"><h3>From the side</h3><svg id="side" viewBox="0 0 540 560" role="img" aria-label="Side view of the arm reaching for the tube"></svg></div>
+    <div class="reads panel">
+      <div><b id="r0">0°</b><span>Base</span></div><div><b id="r1">0°</b><span>Shoulder</span></div><div><b id="r2">0°</b><span>Elbow</span></div><div><b id="r3">0°</b><span>Wrist</span></div>
+      <div class="act"><p id="say" aria-live="polite"></p><p class="mono" style="color:var(--text-2);margin:8px 0 14px">Calculated from link lengths. The real arm has more limits than this drawing.</p><button class="btn ghost" id="rand" type="button">Drop one at random</button></div>
+    </div>
+  </div>
+</div></section>
+
+<section class="s" id="arm"><div class="wrap">
+  <div class="duo" data-watch>
+    <div class="big" data-in><img src="assets/wired.webp" width="842" height="1109" loading="lazy" alt="The real Retriever arm: blue 3D-printed links, a large elbow gear, wiring, and the camera and gripper at the wrist, with a green tube in front"></div>
+    <div data-in style="--i:1"><h2>Printed. Wired. Rebuilt.</h2>
+      <p class="lede" style="margin-top:22px">This is the real arm. We printed the links, the gears and the gripper ourselves.</p>
+      <dl class="spec">
+        <div><dt>Moving joints</dt><dd>6</dd></div>
+        <div><dt>Links</dt><dd>410, 340 and 200 mm</dd></div>
+        <div><dt>Brain</dt><dd>Teensy 4.1, about 1,500 lines of code</dd></div>
+        <div><dt>Eyes</dt><dd>One HuskyLens camera, no distance sensor</dd></div>
+        <div><dt>Container</dt><dd>10 holes, 22.5 mm wide</dd></div>
+        <div><dt>Room to spare</dt><dd>1.5 mm around a 21 mm tube</dd></div>
+      </dl></div>
+  </div>
+  <div class="shots" data-watch>
+    <figure data-in><div class="ph fill"><img src="assets/gears.webp" width="1154" height="1538" loading="lazy" alt="Close view of the small motor gear driving the large shoulder gear"></div><figcaption><b>The shoulder</b>A small gear turns a big one, so the motor can lift the whole arm.</figcaption></figure>
+    <figure data-in style="--i:1"><div class="ph"><img src="assets/gripper.webp" width="704" height="1028" loading="lazy" alt="The blue two-finger gripper above a green 3D-printed sample tube"></div><figcaption><b>The hand</b>One finger stays still. The other sweeps the tube in.</figcaption></figure>
+    <figure data-in style="--i:2"><div class="ph"><img src="assets/wrist.webp" width="819" height="811" loading="lazy" alt="The wrist with its camera, small motors and wiring, and a green tube below"></div><figcaption><b>The wrist</b>The camera rides here, so it sees what the hand sees.</figcaption></figure>
+  </div>
+  <div class="cad" data-watch>
+    <p data-in>These lines come straight from the part files we printed.</p>
+    <figure data-in><svg viewBox="0 0 303 76" aria-hidden="true"><use href="#p-finger"/></svg><figcaption><b>Finger</b>57 x 14 x 6 mm</figcaption></figure>
+    <figure data-in style="--i:1"><svg viewBox="0 0 303 207" aria-hidden="true"><use href="#p-hand"/></svg><figcaption><b>Hand</b>77 x 32 x 35 mm</figcaption></figure>
+    <figure data-in style="--i:2"><svg viewBox="0 0 303 103" aria-hidden="true"><use href="#p-forearm"/></svg><figcaption><b>Forearm</b>345 x 27 x 35 mm</figcaption></figure>
+    <figure data-in style="--i:3"><svg viewBox="0 0 164 303" aria-hidden="true"><use href="#p-container"/></svg><figcaption><b>Container</b>96 mm wide, 151 mm tall</figcaption></figure>
+  </div>
+</div></section>
+
+<section class="s" id="fixes"><div class="wrap">
+  <div data-watch><h2 data-in style="max-width:16ch">It broke a lot. Here is what we learned.</h2></div>
+  <div class="fixes">
+    <div class="fix" data-in data-watch><h3>The drop missed the hole.</h3><p class="was">The spots we taught by hand were off by more than 10 mm.</p><p class="now">We matched a photo to our CAD and measured the miss. Drops went from 1 of 4 to 3 of 3. That is still too few to prove it.</p></div>
+    <div class="fix" data-in data-watch><h3>The arm sagged.</h3><p class="was">It droops under its own weight. One reach was off by 50 mm.</p><p class="now">The code now aims the shoulder up to 5 degrees high to cancel the droop.</p></div>
+    <div class="fix" data-in data-watch><h3>The tube got pushed away.</h3><p class="was">The finger that never moves nudged it on the way down.</p><p class="now">The hand comes down 12 mm to one side, then sweeps the tube in.</p></div>
+    <div class="fix" data-in data-watch><h3>Two angles looked the same.</h3><p class="was">To our camera, a tube at +50 degrees and one at -50 draw the same box.</p><p class="now">The base turns 5 degrees and looks again. Only one answer fits both views.</p></div>
+    <div class="fix" data-in data-watch><h3>The controller kept restarting.</h3><p class="was">It only happened when the motors had power.</p><p class="now">We unplugged wires one at a time. A power wire was touching a sensor wire, so we separated them.</p></div>
+  </div>
+</div></section>
+
+<section class="s" id="results"><div class="wrap">
+  <div class="top" data-watch><h2 data-in><span>10 tubes.</span> <span>4 delivered.</span></h2><p class="lede" data-in style="--i:1">We tested on December 26, 2026, with spots and angles picked at random by a computer. We changed the code after most trials, so read these as test, fail, fix. Pick a trial to see what happened.</p></div>
+  <div class="strip" id="strip" role="group" aria-label="The ten trials"></div>
+  <div class="detail"><svg id="map" viewBox="0 0 360 360" role="img" aria-label="Map of where each tube was placed in the 300 mm circle"></svg>
+    <div><p class="mono" style="color:var(--text-2);margin-bottom:14px">Green went in. Most spots are where the plan said to put the tube.</p><div class="tr" id="tr" aria-live="polite"></div>
+      <div class="stages"><div><b>10 of 10</b><span>found by the camera</span></div><div><b>7 of 10</b><span>grabbed</span></div><div><b>7 of 7</b><span>held tubes turned the right way up</span></div><div><b>4 of 7</b><span>held tubes dropped in the hole</span></div></div>
+    </div></div>
+  <div class="honest" data-watch>
+    <div class="panel" data-in><h3>What we can't say yet</h3><ul>
+      <li><b>That it works 75% of the time.</b> 3 of the last 4 went in. With so few trials, the true rate could be anywhere from 30% to 95%.</li>
+      <li><b>That it works on sand.</b> All 10 trials were on a tablecloth.</li>
+      <li><b>That one fix did it.</b> We changed several things at once.</li>
+      <li><b>That it never needs us.</b> 3 of the 10 went in with no help at all. In trial 7 the motors shut off, and we typed commands to finish.</li></ul></div>
+    <div class="panel" data-in style="--i:1"><h3>What our simulation expects</h3><p style="color:var(--text-2)">We ran 10,000 simulated sets of 10 tubes using the errors we saw. On average, about 5 of 10 went in. Some of the inputs are still guesses.</p>
+      <div class="bars" id="bars" role="img" aria-label="Simulated results. Most sets of 10 delivered between 3 and 7 tubes."></div><div class="axis mono" aria-hidden="true" id="axis"></div><p class="mono" style="color:var(--text-2);margin-top:12px">Simulated tubes delivered, out of 10</p></div>
+  </div>
+</div></section>
+
+<section class="s" id="run" hidden><div class="wrap"><h2>Watch the real arm.</h2><video controls preload="none" playsinline></video></div></section>
+
+<section class="s" id="rules"><div class="wrap" data-watch>
+  <h2 data-in style="max-width:18ch">What HUNCH asked for, and where we are.</h2>
+  <table class="req" data-in style="--i:1"><thead><tr><th scope="col">The requirement</th><th scope="col">Status</th><th scope="col">Details</th></tr></thead><tbody>
+    <tr><th scope="row">Pick up tubes dropped at random in a 30 cm circle</th><td><span class="st p">In progress</span></td><td>7 of 10 grabbed so far.</td></tr>
+    <tr><th scope="row">Work without looking at the arm directly</th><td><span class="st y">Built in</span></td><td>It steers by its own camera. There is no driver.</td></tr>
+    <tr><th scope="row">Store two tubes, one after the other</th><td><span class="st p">In progress</span></td><td>Both slots have worked. A back to back run still has to be logged.</td></tr>
+    <tr><th scope="row">A launch container you can 3D print</th><td><span class="st y">Built</span></td><td>Ten holes. It sits on the table behind the arm for now.</td></tr>
+    <tr><th scope="row">Sand and pea gravel</th><td><span class="st">Not tested</span></td><td>This is next.</td></tr>
+    <tr><th scope="row">Under 2 kg without the battery</th><td><span class="st">Not measured</span></td><td>We still have to weigh the finished arm.</td></tr>
+  </tbody></table>
+</div></section>
+
+<section class="s" id="next"><div class="wrap next" data-watch>
+  <div><h2 data-in>Next: real sand, frozen code, no hands.</h2><p class="lede" data-in style="--i:1;margin-top:26px">The first 10 trials taught us what to fix. The next set is the real test, and we will show it by itself.</p></div>
+  <ol>
+    <li data-in style="--i:1"><h3>Measure the drop</h3><p>Our simulation says the drop matters most. It needs about 2 mm of accuracy.</p></li>
+    <li data-in style="--i:2"><h3>Freeze the code</h3><p>One version, written down, with no changes between trials.</p></li>
+    <li data-in style="--i:3"><h3>Move to sand and gravel</h3><p>The same surface HUNCH will use.</p></li>
+    <li data-in style="--i:4"><h3>Run 10 to 20 new trials</h3><p>Timed and filmed. If we touch the arm, it counts as a miss.</p></li>
+  </ol>
+</div></section>
+
+<section class="s" id="questions"><div class="wrap"><div class="qa" data-watch>
+  <h2 data-in>Fair questions</h2>
+  <details data-in><summary>Can it really run with no driver?</summary><p>Yes, but not every time yet. We type one word and it does the rest. In our first 10 trials, 3 tubes went from the ground to the container with no help at all.</p></details>
+  <details data-in><summary>How does one camera know where the tube is?</summary><p>We put marks at 18 known spots and taught the code how camera pixels turn into millimeters. On those spots it was off by 6 mm on average. On 5 tubes we measured by hand, it was off by 13 mm on average, always too far forward.</p></details>
+  <details data-in><summary>Where does it struggle?</summary><p>Far reaches and the drop. Two of the three missed grabs were more than 410 mm out, and the hole only leaves 1.5 mm of room.</p></details>
+</div></div></section>
+
+<section class="s end"><div class="wrap" data-watch><h2 data-in>Sunsets on Mars are blue.</h2><p class="lede" data-in style="--i:1">So is our arm. We would like it to see one.</p><p data-in style="--i:2"><a class="btn" href="#results">See the test results</a></p></div></section>
+</main>
+
+<footer><div class="wrap"><p><strong>Retriever</strong><br>Built by Kareem and Luke<br>Baton Rouge Magnet High School<br>NASA HUNCH Design and Prototype, 2026-27</p><p>This is a student project, not an official NASA website. The Mars scene is an artist's concept made with AI.</p></div></footer>
+
+<script>
+(() => {
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const clamp = (v,a,b) => Math.min(b,Math.max(a,v));
+const NS = 'http://www.w3.org/2000/svg';
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+function rng(seed){ let s = seed>>>0; return () => (s = (s*1664525 + 1013904223)>>>0)/4294967296; }
+
+/* ---------- hero ---------- */
+const GATES = [
+  '(max-width: 720px)',
+  '(orientation: portrait) and (max-width: 1024px)',
+  '(orientation: portrait) and (pointer: coarse)',
+  '(orientation: landscape) and (pointer: coarse) and (max-height: 560px)',
+  '(prefers-reduced-motion: reduce)'
+];
+const VIDEO_URL = 'assets/hero-scrub.mp4', VIDEO_BYTES = 3456335;
+const hero = $('#hero'), stage = $('#stage'), video = $('#film'), ring = $('#ring'), cue = $('#cue');
+
+let sd = 7;
+$$('[data-split]').forEach(el => {
+  const r = rng(sd++), txt = el.textContent, words = txt.split(' ');
+  el.textContent = '';
+  const sr = document.createElement('span'); sr.className = 'vh'; sr.textContent = txt;
+  const vis = document.createElement('span'); vis.setAttribute('aria-hidden','true');
+  words.forEach((w,i) => {
+    const s = document.createElement('span'); s.className = 'w'; s.textContent = w;
+    s.style.cssText = `--th:${(i/words.length*.5).toFixed(3)};--jx:${((r()-.5)*70).toFixed(1)}px;--jy:${((r()-.5)*50).toFixed(1)}px;--jr:${((r()-.5)*16).toFixed(1)}deg`;
+    vis.append(s); if (i < words.length-1) vis.append(' ');
+  });
+  el.append(sr, vis);
+});
+const bands = $$('.band').map(el => ({ el, a:+el.dataset.a, b:+el.dataset.b, op:-1, k:-1 }));
+const smooth = (p,a,b) => { const t = clamp((p-a)/(b-a),0,1); return t*t*(3-2*t); };
+let loadK = 0;
+
+function captions(p){
+  bands.forEach((b,i) => {
+    const f = Math.min(.02,(b.b-b.a)/3);
+    const op = (i===0 ? 1 : smooth(p,b.a,b.a+f)) * (i===bands.length-1 ? 1 : 1-smooth(p,b.b-f,b.b));
+    let k = clamp((p-b.a)/.05,0,1); if (i===0) k = Math.max(k,loadK);
+    if (Math.abs(op-b.op)>.004 || (op!==b.op && (op===0||op===1))) { b.op = op; b.el.style.opacity = op; b.el.style.visibility = op<=.001 ? 'hidden':'visible'; }
+    if (Math.abs(k-b.k)>.008 || (k!==b.k && (k===0||k===1))) {
+      b.k = k; const st = b.el.style;
+      st.setProperty('--k',k); st.setProperty('--ks',clamp((k-.6)*3,0,1)); st.setProperty('--kb',clamp((k-.74)*4,0,1));
+    }
+  });
+  const off = p > .06; if (off !== captions.off) { captions.off = off; cue.classList.toggle('off',off); }
+}
+
+let seekBusy = false, pending = null;
+function requestSeek(t){
+  if (!video.duration) return;
+  t = Math.min(t, video.duration-.04);
+  if (seekBusy) { pending = t; return; }
+  if (Math.abs(video.currentTime-t)<.004) return;
+  seekBusy = true; video.currentTime = t;
+}
+video.addEventListener('seeked',() => { seekBusy = false; if (pending!==null){ const t = pending; pending = null; requestSeek(t); } });
+video.addEventListener('error',() => { seekBusy = false; pending = null; stage.classList.remove('video-ready'); });
+
+let target = 0, shown = 0, raf = null, last = 0, onScreen = true, scrubOn = false;
+const progress = () => clamp(-hero.getBoundingClientRect().top/(hero.offsetHeight-innerHeight),0,1);
+function tick(now){
+  const dt = Math.min(100,now-(last||now)); last = now;
+  shown += (target-shown)*(1-Math.pow(.84,dt/16.667));
+  if (Math.abs(target-shown)<.0005){ shown = target; raf = null; last = 0; } else raf = requestAnimationFrame(tick);
+  requestSeek(shown*video.duration); captions(shown);
+}
+function onScroll(){ target = progress(); if (raf===null && onScreen) raf = requestAnimationFrame(tick); }
+
+let blobStarted = false, inited = false;
+async function loadBlob(){
+  const ctrl = new AbortController(); let dog = setTimeout(() => ctrl.abort(),20000);
+  const res = await fetch(VIDEO_URL,{priority:'low',signal:ctrl.signal});
+  if (!res.ok) throw new Error('video '+res.status);
+  const total = +res.headers.get('Content-Length') || VIDEO_BYTES, rd = res.body.getReader(), chunks = [];
+  let got = 0, lr = 0;
+  for(;;){
+    const {done,value} = await rd.read(); if (done) break;
+    clearTimeout(dog); dog = setTimeout(() => ctrl.abort(),20000);
+    chunks.push(value); got += value.length;
+    const f = Math.min(1,got/total), n = performance.now();
+    if (n-lr>100 || f===1){ lr = n; ring.style.setProperty('--ld',Math.round(126*(1-f))); }
+  }
+  clearTimeout(dog); ring.style.setProperty('--ld',0);
+  video.src = URL.createObjectURL(new Blob(chunks,{type:'video/mp4'})); video.load();
+  video.addEventListener('canplay',() => { requestSeek(progress()*video.duration); stage.classList.add('video-ready'); },{once:true});
+}
+function startBlob(){ if (blobStarted) return; blobStarted = true; loadBlob().catch(() => { ring.style.setProperty('--ld',0); stage.classList.add('video-failed'); }); }
+function initHero(){
+  if (inited) return; inited = true;
+  $('#poster').style.backgroundImage = "url('assets/hero-poster.jpg')";
+  const im = new Image(); im.onload = im.onerror = startBlob; im.src = 'assets/hero-poster.jpg'; setTimeout(startBlob,4000);
+  const t0 = performance.now();
+  (function up(n){ const t = clamp((n-t0-150)/1100,0,1); loadK = 1-Math.pow(1-t,3); if (scrubOn) captions(shown); if (t<1) requestAnimationFrame(up); })(t0);
+}
+function enable(){ if (scrubOn) return; scrubOn = true; initHero(); addEventListener('scroll',onScroll,{passive:true}); bands.forEach(b => { b.op = -1; b.k = -1; }); shown = target = progress(); captions(shown); requestSeek(shown*video.duration); onScroll(); }
+function disable(){ if (!scrubOn) return; scrubOn = false; removeEventListener('scroll',onScroll); if (raf!==null){ cancelAnimationFrame(raf); raf = null; last = 0; } }
+const MQ = GATES.map(q => matchMedia(q));
+const applyMode = () => MQ.some(m => m.matches) ? disable() : enable();
+MQ.forEach(m => m.addEventListener('change',applyMode)); applyMode();
+new IntersectionObserver(e => { onScreen = e[0].isIntersecting; if (onScreen && scrubOn) onScroll(); }).observe(hero);
+
+/* ---------- page mood, nav, steps line ---------- */
+const blue = $('.evening .blue'), steps = $('#steps'); let mood = -1, sp = -1, past = null, queued = false;
+function ambient(){
+  queued = false;
+  const h = hero.offsetTop+hero.offsetHeight, y = scrollY, end = document.documentElement.scrollHeight-innerHeight;
+  const m = Math.round(smooth((y-h)/(end-h),.3,.98)*100)/100; if (m!==mood){ mood = m; blue.style.opacity = m; }
+  const p = y > h-90; if (p!==past){ past = p; document.body.classList.toggle('past',p); }
+  if (!reduce.matches){ const r = steps.getBoundingClientRect(), q = Math.round(clamp((innerHeight*.62-r.top)/r.height,0,1)*200)/200; if (q!==sp){ sp = q; steps.style.setProperty('--p',q); } }
+}
+const askAmbient = () => { if (!queued){ queued = true; requestAnimationFrame(ambient); } };
+addEventListener('scroll',askAmbient,{passive:true}); addEventListener('resize',askAmbient); ambient();
+reduce.addEventListener('change',e => { if (e.matches) steps.style.setProperty('--p',1); else { sp = -1; ambient(); } if (typeof solveNow==='function') solveNow(); });
+document.addEventListener('visibilitychange',() => document.body.classList.toggle('paused',document.hidden));
+
+/* ---------- entrances ---------- */
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } }),{threshold:.12,rootMargin:'0px 0px -6% 0px'});
+$('#tubes').innerHTML = Array.from({length:10},(_,i) => `<svg viewBox="0 0 47 303" style="--i:${i}"><use href="#p-tube"/></svg>`).join('');
+const sim = [2,4,8,12,14,15,15,13,9,6,2];
+$('#bars').innerHTML = sim.map((v,i) => `<i style="--v:${(v/15).toFixed(3)};--i:${i}"></i>`).join('');
+$('#axis').innerHTML = sim.map((_,i) => `<span>${i}</span>`).join('');
+$$('[data-watch]').forEach(e => io.observe(e)); io.observe($('#tubes'));
+
+/* ---------- drop a tube: the arm's real geometry, in mm ---------- */
+const L1 = 410, L2 = 340, L3 = 200, SH = 285, SX = 40, OFF = 104, HOVER = 50, PC = {x:365,y:45,r:150};
+const deg = r => r*180/Math.PI;
+function solve(x,y){
+  const R = Math.hypot(x,y), reach = Math.sqrt(R*R-OFF*OFF), base = Math.atan2(y,x)-Math.asin(OFF/R);
+  const u = reach-SX, v = HOVER+L3-SH, c = (u*u+v*v-L1*L1-L2*L2)/(2*L1*L2);
+  const B = -Math.acos(clamp(c,-1,1)), S = Math.atan2(v,u)-Math.atan2(L2*Math.sin(B),L1+L2*Math.cos(B));
+  return { base, S, B, R, reach, elbow:180+deg(B), wrist:180-90-deg(S)-deg(B), ok:180+deg(B)>=25 };
+}
+const el = (n,a,p) => { const e = document.createElementNS(NS,n); for (const k in a) e.setAttribute(k,a[k]); p && p.append(e); return e; };
+/* top view: forward is up, left is left. 1 mm = .8 px */
+const plate = $('#plate'), K = .8, ox = 266, oy = 452, tx = (x,y) => [ox-y*K, oy-x*K];
+{ const [cx,cy] = tx(PC.x,PC.y);
+  el('circle',{cx,cy,r:PC.r*K,fill:'rgba(214,160,104,.2)',stroke:'#f4e6d3','stroke-width':1.5},plate);
+  const g = el('g',{fill:'rgba(244,214,176,.4)'},plate), r = rng(21);
+  for (let i=0;i<90;i++){ const a = r()*6.283, q = Math.sqrt(r())*PC.r*K*.96; el('circle',{cx:(cx+Math.cos(a)*q).toFixed(1),cy:(cy+Math.sin(a)*q).toFixed(1),r:(.8+r()*1.5).toFixed(1)},g); }
+  el('text',{x:cx,y:cy-PC.r*K-12,'text-anchor':'middle'},plate).textContent = '300 mm circle'; }
+const tArm = el('path',{fill:'none',stroke:'#4f6bff','stroke-width':13,'stroke-linejoin':'round','stroke-linecap':'round'},plate);
+const tHand = el('circle',{r:9,fill:'none',stroke:'#f4e6d3','stroke-width':2.5},plate);
+const tTube = el('rect',{x:-8.4,y:-56.8,width:16.8,height:113.6,rx:5,fill:'#6cc975'},plate); plate.insertBefore(tTube,tArm);
+el('circle',{cx:ox,cy:oy,r:17,fill:'#2a45d0',stroke:'#f4e6d3','stroke-width':2},plate);
+el('text',{x:ox+28,y:oy+5},plate).textContent = 'base';
+/* side view: 1 mm = .68 px */
+const side = $('#side'), Q = .68, sx0 = 74, sy0 = 524, S2 = (x,z) => [sx0+x*Q, sy0-z*Q];
+el('line',{x1:10,y1:sy0,x2:530,y2:sy0,stroke:'rgba(244,220,190,.5)','stroke-width':1.5},side);
+{ const [a,b] = S2(SX,SH); el('path',{d:`M${a-34} ${sy0}L${a-14} ${b}h28L${a+34} ${sy0}z`,fill:'#22348f'},side); }
+const sUp = el('line',{stroke:'#4f6bff','stroke-width':22,'stroke-linecap':'round'},side), sFo = el('line',{stroke:'#6f88ff','stroke-width':18,'stroke-linecap':'round'},side), sHa = el('line',{stroke:'#93a8ff','stroke-width':12,'stroke-linecap':'round'},side);
+const sG = el('path',{fill:'none',stroke:'#93a8ff','stroke-width':6,'stroke-linecap':'round','stroke-linejoin':'round'},side);
+const js = [0,1,2].map(() => el('circle',{r:7,fill:'#f4e6d3'},side)), sT = el('circle',{r:9,fill:'#6cc975',cy:sy0-8},side);
+const lb = ['410 mm','340 mm','200 mm'].map(t => { const e = el('text',{},side); e.textContent = t; return e; });
+const say = $('#say'), R4 = [0,1,2,3].map(i => $('#r'+i)), fx = $('#fx'), fy = $('#fy');
+let cur = null, from = null, goal = null, tube = {x:365,y:45,a:20}, an = null, t0 = 0;
+function draw(p){
+  const d = [Math.cos(p.base),Math.sin(p.base)], n = [-d[1],d[0]], a = [n[0]*OFF,n[1]*OFF], h = [d[0]*p.reach+a[0],d[1]*p.reach+a[1]];
+  const e = tx(d[0]*p.reach*.42,d[1]*p.reach*.42), e2 = tx(d[0]*p.reach*.42+a[0],d[1]*p.reach*.42+a[1]), o = tx(0,0), q = tx(...h);
+  tArm.setAttribute('d',`M${o}L${e}L${e2}L${q}`); tHand.setAttribute('cx',q[0]); tHand.setAttribute('cy',q[1]);
+  const s = [SX,SH], b = [s[0]+L1*Math.cos(p.S),s[1]+L1*Math.sin(p.S)], w = [b[0]+L2*Math.cos(p.S+p.B),b[1]+L2*Math.sin(p.S+p.B)], g = [w[0],w[1]-L3];
+  const P = [s,b,w,g].map(v => S2(...v)), ln = (l,m,k) => { l.setAttribute('x1',m[0]); l.setAttribute('y1',m[1]); l.setAttribute('x2',k[0]); l.setAttribute('y2',k[1]); };
+  ln(sUp,P[0],P[1]); ln(sFo,P[1],P[2]); ln(sHa,P[2],[P[3][0],P[3][1]-26]);
+  const [gx,gy] = P[3]; sG.setAttribute('d',`M${gx-14} ${gy+4}v-16l14 -14l14 14v16`);
+  js.forEach((c,i) => { c.setAttribute('cx',P[i][0]); c.setAttribute('cy',P[i][1]); });
+  [[0,1,-78],[1,2,18],[2,3,18]].forEach(([i,j,o],k) => { lb[k].setAttribute('x',(P[i][0]+P[j][0])/2+o); lb[k].setAttribute('y',(P[i][1]+P[j][1])/2+(k?0:-14)); });
+  const B = Math.round(deg(p.base)); [B,Math.round(deg(p.S)),Math.round(180+deg(p.B)),Math.round(90-deg(p.S)-deg(p.B))].forEach((v,i) => { const t = v+'°'; if (R4[i].textContent!==t) R4[i].textContent = t; });
+}
+const mix = (a,b,t) => { const o = {}; ['base','S','B','reach'].forEach(k => o[k] = a[k]+(b[k]-a[k])*t); return o; };
+function step(n){ const t = clamp((n-t0)/900,0,1), e = t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2; cur = mix(from,goal,e); draw(cur); an = t<1 ? requestAnimationFrame(step) : null; }
+function place(x,y,quiet){
+  const dx = x-PC.x, dy = y-PC.y, r = Math.hypot(dx,dy), m = PC.r-12; if (r>m){ x = PC.x+dx/r*m; y = PC.y+dy/r*m; }
+  tube.x = x; tube.y = y; const [a,b] = tx(x,y); tTube.setAttribute('transform',`translate(${a.toFixed(1)} ${b.toFixed(1)}) rotate(${tube.a})`);
+  sT.setAttribute('cx',S2(Math.sqrt(x*x+y*y-OFF*OFF),0)[0]);
+  if (!quiet){ fx.value = Math.round(x); fy.value = Math.round(y); }
+  goal = solve(x,y); say.textContent = goal.ok ? `Solved. The hand would hover ${HOVER} mm above this tube.` : 'Too close. The elbow cannot fold that far.';
+  tTube.setAttribute('fill',goal.ok?'#6cc975':'#e58a5a'); sT.setAttribute('fill',goal.ok?'#6cc975':'#e58a5a');
+  if (!cur || reduce.matches){ if (an) cancelAnimationFrame(an); an = null; cur = mix(goal,goal,1); draw(cur); return; }
+  from = cur; t0 = performance.now(); if (!an) an = requestAnimationFrame(step);
+}
+var solveNow = () => { if (reduce.matches && goal){ if (an) cancelAnimationFrame(an); an = null; cur = mix(goal,goal,1); draw(cur); } };
+plate.addEventListener('click',e => { const m = plate.getScreenCTM().inverse(), p = new DOMPoint(e.clientX,e.clientY).matrixTransform(m); tube.a = Math.round(Math.random()*180-90); place((oy-p.y)/K,(ox-p.x)/K); });
+[fx,fy].forEach(i => i.addEventListener('input',() => place(+fx.value,+fy.value,true)));
+$('#rand').addEventListener('click',() => { const a = Math.random()*6.283, r = Math.sqrt(Math.random())*138; tube.a = Math.round(Math.random()*180-90); place(PC.x+Math.cos(a)*r,PC.y+Math.sin(a)*r); });
+place(365,45);
+
+/* ---------- the ten trials ---------- */
+const T = [
+ [410,84,2,'in','In, by luck','The drop was a little off, and the tube caught the edge of the hole.','More reach on far tubes.'],
+ [421,-5,22,'drop','Missed the drop','The base turned 3.8 mm too far.','Aim the base again after lowering.'],
+ [377,-13,41,'grab','Missed the grab','The fixed finger pushed the tube away.','Come down 12 mm to the side.'],
+ [365,-16,-47,'drop','Missed the drop','The tube landed 5 to 10 mm short of the hole.','Moved the first drop spot by 7 mm.'],
+ [420,91,-9,'grab','Missed the grab','The camera could not tell which way the tube leaned.','Look from both sides.'],
+ [349,12,-45,'drop','Missed the drop','Someone touched the arm and it stopped. We finished the drop by command, and it missed.','New drop spot from a photo and our CAD.'],
+ [392,-30,2,'in','In, with help','The motors shut off before the drop. We typed commands to finish it.','Nothing.'],
+ [361,21,7,'in','In','It worked from start to finish.','Second drop spot set from CAD.'],
+ [293,65,37,'in','In','It worked from start to finish, in the second slot.','A faster version of the code.'],
+ [430,25,-25,'grab','Missed the grab','The hand ended up too far to one side. A second run also missed.','Aim again at hover, plus 5 mm more reach. Not tested yet.']
+];
+const word = {in:'in',drop:'drop',grab:'grab'}, strip = $('#strip'), map = $('#map'), M = 1.08, mp = (x,y) => [180-(y-PC.y)*M,180-(x-PC.x)*M];
+el('circle',{cx:180,cy:180,r:PC.r*M,fill:'rgba(214,160,104,.14)',stroke:'#f4e6d3','stroke-width':1.5},map);
+const marks = T.map((t,i) => {
+  const [x,y] = mp(t[0],t[1]), g = el('g',{transform:`translate(${x.toFixed(1)} ${y.toFixed(1)})`},map);
+  g.style.cssText = 'transition:opacity .4s cubic-bezier(.22,.7,.2,1);cursor:pointer';
+  el('rect',{x:-6,y:-77*M,width:12,height:154*M*.92,rx:5,fill:t[3]==='in'?'#6cc975':'#f4e6d3','fill-opacity':t[3]==='in'?.85:.16,stroke:t[3]==='in'?'none':'#f4e6d3','stroke-width':1.3,transform:`rotate(${-t[2]})`},g);
+  g.addEventListener('click',() => pick(i)); return g; });
+const tag = el('g',{},map); el('circle',{r:15,fill:'#f4e6d3'},tag); const tagT = el('text',{'text-anchor':'middle',y:4.5,style:'fill:#2a140c'},tag);
+const btns = T.map((t,i) => { const b = document.createElement('button'); b.type = 'button'; b.className = t[3]==='in'?'ok':''; b.innerHTML = `<b>${i+1}</b>${word[t[3]]}`; b.setAttribute('aria-label',`Trial ${i+1}: ${t[4]}`); b.addEventListener('click',() => pick(i)); strip.append(b); return b; });
+function pick(i){
+  const t = T[i]; btns.forEach((b,j) => b.setAttribute('aria-pressed',j===i)); marks.forEach((m,j) => m.style.opacity = j===i?1:.28);
+  const [x,y] = mp(t[0],t[1]); tag.setAttribute('transform',`translate(${x} ${y})`); tagT.textContent = i+1;
+  $('#tr').innerHTML = `<h3>Trial ${i+1}: ${t[4]}</h3><p>${t[5]}</p><p><b>What we changed next:</b> ${t[6]}</p>`;
+}
+pick(7);
+})();
+</script>
+</body>
+</html>
